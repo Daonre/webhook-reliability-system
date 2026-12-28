@@ -4,8 +4,8 @@ import { z } from "zod";
 const router = Router();
 
 const webhookSchema = z.object({
-  eventId: z.string().min(1),
-  eventType: z.string().min(1),
+  eventId: z.string().trim().min(1).max(128),
+  eventType: z.string().trim().min(1).max(128),
   data: z.record(z.string(), z.unknown())
 });
 
