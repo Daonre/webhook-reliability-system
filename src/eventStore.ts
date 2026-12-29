@@ -1,4 +1,5 @@
 import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 export type EventStatus = "pending" | "done" | "failed";
@@ -7,8 +8,9 @@ export type WebhookEvent = { eventId: string; eventType: string; data: Record<st
 const MAX_ATTEMPTS = 4;
 const BASE_DELAY_MS = 2000;
 
-mkdirSync("data", { recursive: true });
-const db = new DatabaseSync("data/events.db");
+const DB_PATH = process.env.DB_PATH || "data/events.db";
+mkdirSync(dirname(DB_PATH), { recursive: true });
+const db = new DatabaseSync(DB_PATH);
 db.exec(`CREATE TABLE IF NOT EXISTS events (
   event_id TEXT PRIMARY KEY,
   payload TEXT NOT NULL,
