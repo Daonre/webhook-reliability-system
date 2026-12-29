@@ -11,7 +11,7 @@ const signature = createHmac("sha256", process.env.WEBHOOK_SECRET)
   .update(body)
   .digest("hex");
 
-const response = await fetch("http://localhost:3000/webhooks/test", {
+const response = await fetch(`http://localhost:${process.env.PORT || 3000}/webhooks/test`, {
   method: "POST",
   headers: {
     "Content-Type": "application/json",
