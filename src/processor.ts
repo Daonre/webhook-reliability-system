@@ -1,12 +1,14 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { recordFailure, setStatus, type WebhookEvent } from "./eventStore";
 import { log } from "./logger";
 
 const failedOnce = new Set<string>();
 
 // Placeholder for real business work.
-// Demo only: "evt_fail..." fails on its first attempt, "evt_dead..." always fails.
+// Demo only: "evt_fail..." fails once, "evt_dead..." always fails, "evt_slow..." takes 3s.
 const handle = async ({ eventId }: WebhookEvent) => {
   if (process.env.NODE_ENV === "production") return;
+  if (eventId.startsWith("evt_slow")) await sleep(3000);
   if (eventId.startsWith("evt_dead")) throw new Error("Simulated permanent failure");
   if (eventId.startsWith("evt_fail") && !failedOnce.has(eventId)) {
     failedOnce.add(eventId);

@@ -7,7 +7,7 @@ import { processEvent } from "./processor";
 const secret = process.env.WEBHOOK_SECRET;
 if (!secret) throw new Error("WEBHOOK_SECRET is not set");
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT || 3000);
 const RETRY_POLL_MS = 1000;
 
 createApp(secret, process.env.STATUS_TOKEN).listen(PORT, (error?: Error) => {
