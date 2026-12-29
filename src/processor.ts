@@ -16,7 +16,7 @@ const handle = async ({ eventId }: WebhookEvent) => {
   }
 };
 
-export const processEvent = async (event: WebhookEvent) => {
+const run = async (event: WebhookEvent) => {
   const { eventId, eventType } = event;
   try {
     await handle(event);
@@ -30,3 +30,14 @@ export const processEvent = async (event: WebhookEvent) => {
       { eventId, eventType, attempts, reason });
   }
 };
+
+const running = new Set<Promise<void>>();
+
+export const processEvent = (event: WebhookEvent) => {
+  const job: Promise<void> = run(event).finally(() => running.delete(job));
+  running.add(job);
+  return job;
+};
+
+// Resolves when every job that is running now has finished.
+export const drain = () => Promise.allSettled([...running]);

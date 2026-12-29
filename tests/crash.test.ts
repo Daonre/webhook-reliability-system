@@ -75,3 +75,28 @@ test("an event survives a hard kill mid-processing", { timeout: 30000 }, async (
   await second.saw('"event.done"');
   assert.equal(storedStatus(), "done");
 });
+
+test("a graceful stop lets the running job finish", { timeout: 30000 }, async () => {
+  const port = await freePort();
+  const { child } = await startServer(port);
+  const body = JSON.stringify({ eventId: "evt_slow_stop", eventType: "order.created", data: {} });
+  const response = await fetch(`http://localhost:${port}/webhooks/test`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-webhook-signature": createHmac("sha256", SECRET).update(body).digest("hex")
+    },
+    body
+  });
+  assert.equal(response.status, 202);
+
+  const exited = once(child, "exit");
+  child.kill("SIGTERM");
+  const [code] = await exited;
+  assert.equal(code, 0);
+
+  const db = new DatabaseSync(dbPath);
+  const row = db.prepare("SELECT status FROM events WHERE event_id = ?").get("evt_slow_stop");
+  db.close();
+  assert.equal(row?.status, "done");
+});
