@@ -1,6 +1,7 @@
 import { pendingEvents, takeDueEvents } from "./eventStore";
 import { processEvent } from "./processor";
 import { log } from "./logger";
+import { statusRoute } from "./statusRoute";
 import { existsSync } from "node:fs";
 import express from "express";
 import webhookRoutes from "./routes/webhooks";
@@ -28,6 +29,7 @@ app.get("/health", (_req, res) => {
   });
 });
 
+app.get("/status", statusRoute(process.env.STATUS_TOKEN));
 app.use("/webhooks", verifySignature(secret), webhookRoutes);
 app.use(errorHandler);
 

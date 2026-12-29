@@ -54,3 +54,11 @@ export const pendingEvents = (): WebhookEvent[] =>
 
 export const takeDueEvents = (): WebhookEvent[] =>
   due().all(Date.now()).map((row) => JSON.parse(String(row.payload)) as WebhookEvent);
+
+const counts = () => db.prepare("SELECT status, COUNT(*) AS total FROM events GROUP BY status");
+
+export const statusCounts = (): Record<EventStatus, number> => {
+  const result = { pending: 0, done: 0, failed: 0 };
+  for (const row of counts().all()) result[String(row.status) as EventStatus] = Number(row.total);
+  return result;
+};
