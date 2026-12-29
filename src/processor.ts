@@ -1,4 +1,5 @@
 import { recordFailure, setStatus, type WebhookEvent } from "./eventStore";
+import { log } from "./logger";
 
 const failedOnce = new Set<string>();
 
@@ -14,14 +15,16 @@ const handle = async ({ eventId }: WebhookEvent) => {
 };
 
 export const processEvent = async (event: WebhookEvent) => {
-  const id = JSON.stringify(event.eventId);
+  const { eventId, eventType } = event;
   try {
     await handle(event);
-    setStatus(event.eventId, "done");
-    console.log(id, "done");
+    setStatus(eventId, "done");
+    log("info", "event.done", { eventId, eventType });
   } catch (error) {
-    const { status, attempts } = recordFailure(event.eventId);
+    const { status, attempts } = recordFailure(eventId);
     const reason = error instanceof Error ? error.message : String(error);
-    console.error(id, `attempt ${attempts} failed:`, reason, status === "failed" ? "(giving up)" : "(will retry)");
+    const gaveUp = status === "failed";
+    log(gaveUp ? "error" : "warn", gaveUp ? "event.failed" : "event.retry_scheduled",
+      { eventId, eventType, attempts, reason });
   }
 };

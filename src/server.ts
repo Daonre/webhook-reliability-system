@@ -1,5 +1,6 @@
 import { pendingEvents, takeDueEvents } from "./eventStore";
 import { processEvent } from "./processor";
+import { log } from "./logger";
 import { existsSync } from "node:fs";
 import express from "express";
 import webhookRoutes from "./routes/webhooks";
@@ -32,7 +33,7 @@ app.use(errorHandler);
 
 app.listen(PORT, (error?: Error) => {
   if (error) throw error;
-  console.log(`Webhook system running on port ${PORT}`);
+  log("info", "server.started", { port: PORT });
   for (const event of pendingEvents()) void processEvent(event);
   setInterval(() => {
     for (const event of takeDueEvents()) void processEvent(event);
