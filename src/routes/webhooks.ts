@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { claimEvent } from "../eventStore";
+import { processEvent } from "../processor";
 
 const router = Router();
 
@@ -31,6 +32,7 @@ router.post("/test", (req, res) => {
     });
   }
 
+setImmediate(() => void processEvent(result.data));
   return res.status(202).json({
     success: true,
     message: "Webhook received",
