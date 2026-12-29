@@ -1,4 +1,4 @@
-import { pendingEvents } from "./eventStore";
+import { pendingEvents, takeDueEvents } from "./eventStore";
 import { processEvent } from "./processor";
 import { existsSync } from "node:fs";
 import express from "express";
@@ -12,6 +12,7 @@ if (!secret) throw new Error("WEBHOOK_SECRET is not set");
 
 const app = express();
 const PORT = 3000;
+const RETRY_POLL_MS = 1000;
 
 app.use(express.json({
   verify: (req, _res, buf) => {
@@ -33,4 +34,7 @@ app.listen(PORT, (error?: Error) => {
   if (error) throw error;
   console.log(`Webhook system running on port ${PORT}`);
   for (const event of pendingEvents()) void processEvent(event);
+  setInterval(() => {
+    for (const event of takeDueEvents()) void processEvent(event);
+  }, RETRY_POLL_MS);
 });

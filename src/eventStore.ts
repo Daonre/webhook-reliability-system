@@ -4,6 +4,9 @@ import { DatabaseSync } from "node:sqlite";
 export type EventStatus = "pending" | "done" | "failed";
 export type WebhookEvent = { eventId: string; eventType: string; data: Record<string, unknown> };
 
+const MAX_ATTEMPTS = 4;
+const BASE_DELAY_MS = 2000;
+
 mkdirSync("data", { recursive: true });
 const db = new DatabaseSync("data/events.db");
 db.exec(`CREATE TABLE IF NOT EXISTS events (
@@ -12,12 +15,27 @@ db.exec(`CREATE TABLE IF NOT EXISTS events (
   status TEXT NOT NULL
 )`);
 
+// Migration: add retry columns to new and existing databases.
+const columns = new Set(db.prepare("PRAGMA table_info(events)").all().map((column) => String(column.name)));
+if (!columns.has("attempts")) db.exec("ALTER TABLE events ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0");
+if (!columns.has("next_attempt_at")) db.exec("ALTER TABLE events ADD COLUMN next_attempt_at INTEGER");
+
 const claim = () => db.prepare(`INSERT INTO events (event_id, payload, status)
   VALUES (?, ?, 'pending')
-  ON CONFLICT(event_id) DO UPDATE SET status = 'pending', payload = excluded.payload
+  ON CONFLICT(event_id) DO UPDATE SET status = 'pending', payload = excluded.payload,
+    attempts = 0, next_attempt_at = NULL
   WHERE status = 'failed'`);
 const update = () => db.prepare("UPDATE events SET status = ? WHERE event_id = ?");
-const pending = () => db.prepare("SELECT payload FROM events WHERE status = 'pending'");
+const fail = () => db.prepare(`UPDATE events SET
+    attempts = attempts + 1,
+    status = CASE WHEN attempts + 1 >= ? THEN 'failed' ELSE 'pending' END,
+    next_attempt_at = CASE WHEN attempts + 1 >= ? THEN NULL ELSE ? + ? * (1 << attempts) END
+  WHERE event_id = ?
+  RETURNING status, attempts`);
+const pending = () => db.prepare("SELECT payload FROM events WHERE status = 'pending' AND next_attempt_at IS NULL");
+const due = () => db.prepare(`UPDATE events SET next_attempt_at = NULL
+  WHERE status = 'pending' AND next_attempt_at <= ?
+  RETURNING payload`);
 
 export const claimEvent = (event: WebhookEvent): boolean =>
   Number(claim().run(event.eventId, JSON.stringify(event)).changes) === 1;
@@ -26,5 +44,13 @@ export const setStatus = (eventId: string, status: EventStatus): void => {
   update().run(status, eventId);
 };
 
+export const recordFailure = (eventId: string): { status: string; attempts: number } => {
+  const [row] = fail().all(MAX_ATTEMPTS, MAX_ATTEMPTS, Date.now(), BASE_DELAY_MS, eventId);
+  return { status: String(row.status), attempts: Number(row.attempts) };
+};
+
 export const pendingEvents = (): WebhookEvent[] =>
   pending().all().map((row) => JSON.parse(String(row.payload)) as WebhookEvent);
+
+export const takeDueEvents = (): WebhookEvent[] =>
+  due().all(Date.now()).map((row) => JSON.parse(String(row.payload)) as WebhookEvent);
