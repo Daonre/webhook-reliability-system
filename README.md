@@ -71,3 +71,7 @@ Not covered by tests: resending a failed event, `SIGINT`, the 10s shutdown limit
 - No per-job timeout, rate limiting or alerting.
 - No built-in TLS: put it behind an HTTPS reverse proxy.
 - Payloads are stored unencrypted and never deleted, so the database keeps growing.
+
+## Licence
+
+Not yet decided. No permission to use, copy or distribute is granted by this repository.
