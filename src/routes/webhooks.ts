@@ -24,7 +24,7 @@ router.post("/test", (req, res) => {
 
   const { eventId } = result.data;
 
-  if (!claimEvent(eventId)) {
+  if (!claimEvent(result.data)) {
     return res.status(200).json({
       success: true,
       message: "Duplicate ignored",

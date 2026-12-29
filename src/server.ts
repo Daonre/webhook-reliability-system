@@ -1,3 +1,5 @@
+import { pendingEvents } from "./eventStore";
+import { processEvent } from "./processor";
 import { existsSync } from "node:fs";
 import express from "express";
 import webhookRoutes from "./routes/webhooks";
@@ -27,6 +29,8 @@ app.get("/health", (_req, res) => {
 app.use("/webhooks", verifySignature(secret), webhookRoutes);
 app.use(errorHandler);
 
-app.listen(PORT, () => {
+app.listen(PORT, (error?: Error) => {
+  if (error) throw error;
   console.log(`Webhook system running on port ${PORT}`);
+  for (const event of pendingEvents()) void processEvent(event);
 });
