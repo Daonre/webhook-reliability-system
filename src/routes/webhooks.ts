@@ -23,7 +23,7 @@ router.post("/test", (req, res) => {
   return res.status(202).json({
     success: true,
     message: "Webhook received",
-    event: result.data
+    eventId: result.data.eventId
   });
 });
 
