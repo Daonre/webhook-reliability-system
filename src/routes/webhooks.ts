@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
+import { claimEvent } from "../eventStore";
 
 const router = Router();
 
@@ -20,10 +21,20 @@ router.post("/test", (req, res) => {
     });
   }
 
+  const { eventId } = result.data;
+
+  if (!claimEvent(eventId)) {
+    return res.status(200).json({
+      success: true,
+      message: "Duplicate ignored",
+      eventId
+    });
+  }
+
   return res.status(202).json({
     success: true,
     message: "Webhook received",
-    eventId: result.data.eventId
+    eventId
   });
 });
 
