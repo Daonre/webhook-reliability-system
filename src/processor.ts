@@ -4,9 +4,9 @@ import { log } from "./logger";
 
 const failedOnce = new Set<string>();
 
-// Placeholder for real business work.
-// Demo only: "evt_fail..." fails once, "evt_dead..." always fails, "evt_slow..." takes 3s.
-const handle = async ({ eventId }: WebhookEvent) => {
+// Demo and test behaviour, disabled in production.
+// "evt_fail..." fails once, "evt_dead..." always fails, "evt_slow..." takes 3s.
+const simulateDemo = async (eventId: string) => {
   if (process.env.NODE_ENV === "production") return;
   if (eventId.startsWith("evt_slow")) await sleep(3000);
   if (eventId.startsWith("evt_dead")) throw new Error("Simulated permanent failure");
@@ -14,6 +14,12 @@ const handle = async ({ eventId }: WebhookEvent) => {
     failedOnce.add(eventId);
     throw new Error("Simulated processing failure");
   }
+};
+
+// Add your business logic here. Throw an error to trigger a retry.
+// It must be safe to run more than once for the same event.
+const handle = async (event: WebhookEvent) => {
+  await simulateDemo(event.eventId);
 };
 
 const run = async (event: WebhookEvent) => {
