@@ -4,7 +4,7 @@ Receives signed webhooks, validates them, stores them in SQLite, processes them 
 
 ## Requirements
 
-- Node.js 22 (tested with 22.15.1 on macOS 11.7.11). `node:sqlite` is experimental and prints a warning.
+- Node.js 22.13 or later within version 22 (tested only with 22.15.1 on macOS 11.7.11). `node:sqlite` is experimental and prints a warning.
 - macOS or Linux shell for `npm start`.
 
 ## Setup
