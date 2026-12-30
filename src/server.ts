@@ -14,7 +14,7 @@ const SHUTDOWN_TIMEOUT_MS = 10000;
 let retryTimer: NodeJS.Timeout | undefined;
 let stopping = false;
 
-const server = createApp(secret, process.env.STATUS_TOKEN).listen(PORT, (error?: Error) => {
+const server = createApp(secret, process.env.STATUS_TOKEN, process.env.ADMIN_TOKEN).listen(PORT, (error?: Error) => {
   if (error) throw error;
   log("info", "server.started", { port: PORT });
   for (const event of pendingEvents()) void processEvent(event);

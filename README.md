@@ -63,11 +63,18 @@ Demo failures (outside production only): IDs starting `evt_fail` fail once, `evt
 - `GET /status` with `Authorization: Bearer <STATUS_TOKEN>` returns `pending`, `done` and `failed` counts.
 - Logs are JSON lines. Payloads are not logged.
 
+## Failed events
+
+Set `ADMIN_TOKEN` and send `Authorization: Bearer <ADMIN_TOKEN>`.
+
+- `GET /failed` lists up to 100 failed events, without their payloads.
+- `POST /failed/<eventId>/retry` queues one again with a fresh set of attempts.
+
 ## Tests
 
     npm test
 
-11 tests cover signature and payload rejection, duplicates, status access, retry timing, recovery after a hard kill and graceful stop.
+12 tests cover signature and payload rejection, duplicates, status access, retry timing, recovery after a hard kill and graceful stop.
 
 Not covered by tests: resending a failed event, `SIGINT`, the 10s shutdown limit and power loss.
 

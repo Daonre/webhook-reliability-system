@@ -73,3 +73,18 @@ export const statusCounts = (): Record<EventStatus, number> => {
   for (const row of counts().all()) result[String(row.status) as EventStatus] = Number(row.total);
   return result;
 };
+
+const listFailed = () => db.prepare("SELECT event_id, payload, attempts FROM events WHERE status = 'failed' ORDER BY rowid LIMIT 100");
+const requeue = () => db.prepare(`UPDATE events SET status = 'pending', attempts = 0, next_attempt_at = ?
+  WHERE event_id = ? AND status = 'failed'`);
+
+// Payloads are left out on purpose: they may hold customer data.
+export const failedEvents = () => listFailed().all().map((row) => ({
+  eventId: String(row.event_id),
+  eventType: (JSON.parse(String(row.payload)) as WebhookEvent).eventType,
+  attempts: Number(row.attempts)
+}));
+
+// The retry timer picks the event up within a second.
+export const requeueEvent = (eventId: string): boolean =>
+  Number(requeue().run(Date.now(), eventId).changes) === 1;
