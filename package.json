@@ -6,7 +6,8 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "start": "NODE_ENV=production node dist/server.js"
+    "start": "NODE_ENV=production node dist/server.js",
+    "demo": "node scripts/demo.mjs"
   },
   "keywords": [],
   "author": "",

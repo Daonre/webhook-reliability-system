@@ -16,6 +16,13 @@ Receives signed webhooks, validates them, stores them in SQLite, processes them 
 
 Run commands from the project root. For development, use `npm run dev`.
 
+## Demo
+
+    npm ci
+    npm run demo
+
+Starts a temporary server and shows rejection, duplicates, retries, crash recovery and status counts. No `.env` file is needed and your database is not touched.
+
 ## Sending a webhook
 
 `POST /webhooks/test` with `Content-Type: application/json`:
