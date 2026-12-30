@@ -50,7 +50,7 @@ Out of the box it does nothing in production, so events are simply marked `done`
 
 ## Behaviour
 
-- Up to 4 attempts, waiting about 2s, 4s and 8s. Then the event is marked `failed`.
+- Up to 10 attempts, waiting 30s and doubling, at most 1 hour per wait (about 3 hours in total). Then the event is marked `failed`. Change this with `RETRY_MAX_ATTEMPTS`, `RETRY_BASE_DELAY_MS` and `RETRY_MAX_DELAY_MS`.
 - Resending a `failed` event with the same `eventId` queues it again.
 - On startup, unfinished events are processed again.
 - On `SIGTERM` or `SIGINT`, the server stops accepting requests and waits up to 10s for running jobs.
@@ -67,7 +67,7 @@ Demo failures (outside production only): IDs starting `evt_fail` fail once, `evt
 
     npm test
 
-10 tests cover signature and payload rejection, duplicates, status access, retry timing, recovery after a hard kill and graceful stop.
+11 tests cover signature and payload rejection, duplicates, status access, retry timing, recovery after a hard kill and graceful stop.
 
 Not covered by tests: resending a failed event, `SIGINT`, the 10s shutdown limit and power loss.
 

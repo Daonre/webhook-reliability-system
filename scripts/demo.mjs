@@ -45,7 +45,7 @@ const start = async () => {
   const from = logs.length;
   server = spawn(process.execPath, ["--import", "tsx", "src/server.ts"], {
     cwd: root,
-    env: { ...process.env, NODE_ENV: "development", NODE_NO_WARNINGS: "1", PORT: String(port),
+    env: { ...process.env, NODE_ENV: "development", RETRY_MAX_ATTEMPTS: "4", RETRY_BASE_DELAY_MS: "2000", RETRY_MAX_DELAY_MS: "3600000", NODE_NO_WARNINGS: "1", PORT: String(port),
       DB_PATH: join(dir, "events.db"), WEBHOOK_SECRET: secret, STATUS_TOKEN: token },
     stdio: ["ignore", "pipe", "pipe"]
   });

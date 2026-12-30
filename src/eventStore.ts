@@ -5,8 +5,17 @@ import { DatabaseSync } from "node:sqlite";
 export type EventStatus = "pending" | "done" | "failed";
 export type WebhookEvent = { eventId: string; eventType: string; data: Record<string, unknown> };
 
-const MAX_ATTEMPTS = 4;
-const BASE_DELAY_MS = 2000;
+const setting = (name: string, fallback: number): number => {
+  const raw = process.env[name];
+  if (!raw) return fallback;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 1) throw new Error(name + " must be a positive whole number");
+  return value;
+};
+
+const MAX_ATTEMPTS = setting("RETRY_MAX_ATTEMPTS", 10);
+const BASE_DELAY_MS = setting("RETRY_BASE_DELAY_MS", 30_000);
+const MAX_DELAY_MS = setting("RETRY_MAX_DELAY_MS", 3_600_000);
 
 const DB_PATH = process.env.DB_PATH || "data/events.db";
 mkdirSync(dirname(DB_PATH), { recursive: true });
@@ -31,7 +40,7 @@ const update = () => db.prepare("UPDATE events SET status = ? WHERE event_id = ?
 const fail = () => db.prepare(`UPDATE events SET
     attempts = attempts + 1,
     status = CASE WHEN attempts + 1 >= ? THEN 'failed' ELSE 'pending' END,
-    next_attempt_at = CASE WHEN attempts + 1 >= ? THEN NULL ELSE ? + ? * (1 << attempts) END
+    next_attempt_at = CASE WHEN attempts + 1 >= ? THEN NULL ELSE ? + MIN(?, ? * (1 << MIN(attempts, 30))) END
   WHERE event_id = ?
   RETURNING status, attempts`);
 const pending = () => db.prepare("SELECT payload FROM events WHERE status = 'pending' AND next_attempt_at IS NULL");
@@ -47,7 +56,7 @@ export const setStatus = (eventId: string, status: EventStatus): void => {
 };
 
 export const recordFailure = (eventId: string): { status: string; attempts: number } => {
-  const [row] = fail().all(MAX_ATTEMPTS, MAX_ATTEMPTS, Date.now(), BASE_DELAY_MS, eventId);
+  const [row] = fail().all(MAX_ATTEMPTS, MAX_ATTEMPTS, Date.now(), MAX_DELAY_MS, BASE_DELAY_MS, eventId);
   return { status: String(row.status), attempts: Number(row.attempts) };
 };
 

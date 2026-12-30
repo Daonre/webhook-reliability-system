@@ -7,6 +7,9 @@ import { after, before, mock, test } from "node:test";
 const dir = mkdtempSync(join(tmpdir(), "wrs-"));
 process.env.DB_PATH = join(dir, "events.db");
 delete process.env.NODE_ENV;
+process.env.RETRY_MAX_ATTEMPTS = "4";
+process.env.RETRY_BASE_DELAY_MS = "2000";
+delete process.env.RETRY_MAX_DELAY_MS;
 
 let store: typeof import("../src/eventStore");
 let processEvent: typeof import("../src/processor").processEvent;
